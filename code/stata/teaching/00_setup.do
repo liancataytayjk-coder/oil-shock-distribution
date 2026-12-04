@@ -34,6 +34,10 @@ else {
     exit 601
 }
 global DATA "$TEACH/data"
+* in the core package the data sit in a sister folder, 4_data
+if !fileexists("$DATA/regional_panel.csv") & fileexists("$TEACH/../4_data/regional_panel.csv") {
+    global DATA "$TEACH/../4_data"
+}
 
 * 0.2 Are all the data files there?
 foreach f in regional_panel national_monthly weights_2018 region_info rq2_weights_decomposition {

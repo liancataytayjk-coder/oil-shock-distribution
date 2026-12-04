@@ -23,4 +23,5 @@ $PY tutorial/lp_tutorial.py > /dev/null      # tutorial numbers and figures
 $PY tutorial/build_booklet.py                # tutorial/lp_booklet (.md, .docx, .pdf)
 $PY study_kit/build_kit.py                   # study_kit/study_kit and stata_tutorial (.md, .docx, .pdf)
 $PY code/python/12_stata_data.py zip         # study_kit/stata_pack.zip (do-files, data, tutorial)
+(cd code/python && $PY 13_core_package.py && $PY 13_core_package.py zip)  # core working paper, deck, final zip
 $PY -m pytest -q tests
