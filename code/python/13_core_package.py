@@ -1,6 +1,8 @@
 """The core ("budget") package: working paper, deck and the final zip, all with the manuscript's scope (D16-D17).
 
-    python 13_core_package.py        paper/working_paper_core.* and paper/deck_core.pptx (+ .pdf)
+    python 13_core_package.py        paper/working_paper_core.*, paper/deck_core.pptx (+ .pdf), and the compact
+                                     capstone submission in submissions/ (SA3_Capstone_Paper, SA3_Presentation,
+                                     SA3_Replication_Files.zip)
     python 13_core_package.py zip    also handoff/zip/Who_Pays_for_Oil_Shocks_core.zip (run last, after 12_stata_data.py)
 
 Scope: (1) pass-through, all vs low-income households; (2) who pays more and by how much (gap; budget-share
@@ -100,13 +102,19 @@ def summary_stats():
     return w
 
 
-def working_paper(n, pn, x, t, w):
-    ctx = dict(M11.META, pn=pn, x=x, w=w)
-    P7.render("working_paper_core_template.md", "working_paper_core", n, t, ctx, csl=PAPER / "asian-economic-journal.csl")
+PROGRAMME = "Master of Arts in Economics (Applied Economics)"
+
+
+def working_paper(n, pn, x, t, w, out="working_paper_core", subtitle="Working Paper", affiliation=None):
+    ctx = dict(M11.META, pn=pn, x=x, w=w, subtitle=subtitle)
+    if affiliation:
+        ctx["affiliation"] = affiliation
+    P7.render("working_paper_core_template.md", out, n, t, ctx, csl=PAPER / "asian-economic-journal.csl")
 
 
 # ---------------------------------------------------------------- the deck
-def deck(n, pn):
+def deck(n, pn, out="deck_core", byline="**Lian Cataytay**",
+         date="Graduate School of Applied Economics, University of Southeastern Philippines | November 2026"):
     sys.path.insert(0, str(STYLE / "scripts"))
     from lian_deck import Deck
     est = pd.read_csv(TAB / "panel_estimates.csv")
@@ -114,8 +122,7 @@ def deck(n, pn):
     c = lambda r, d=3: f"{f(r.beta, d)}{P7.stars(r.beta, r.se)} ({f(r.se, d)})"  # noqa: E731
 
     d = Deck(short_title="Who pays for oil shocks? | Lian Cataytay")
-    s = d.title_slide(TITLE, [SUBTITLE], byline="**Lian Cataytay**",
-                      date="Graduate School of Applied Economics, University of Southeastern Philippines | November 2026")
+    s = d.title_slide(TITLE, [SUBTITLE], byline=byline, date=date)
 
     s = d.slide("Why this question matters", "Every response to an oil shock assumes an answer to: who pays more?")
     left, right = d.columns(2)
@@ -245,12 +252,41 @@ def deck(n, pn):
                          "**Next step:** finer income groups and an external measure of oil supply shocks"], size=19)
 
     d.closing()
-    out = PAPER / "deck_core.pptx"
-    d.save(out)
+    path = PAPER / f"{out}.pptx"
+    d.save(path)
     if shutil.which("soffice"):
-        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(PAPER), str(out)], check=True,
+        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(PAPER), str(path)], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print("wrote paper/deck_core.pdf")
+        print(f"wrote paper/{out}.pdf")
+
+
+# ---------------------------------------------------------------- coursework (capstone) submission
+def coursework(n, pn, x, t, w):
+    """The compact capstone submission: submissions/SA3_Capstone_Paper.*, SA3_Presentation.*, replication files."""
+    working_paper(n, pn, x, t, w, out="capstone_paper", subtitle="Capstone Paper",
+                  affiliation=f"{PROGRAMME}, Graduate School of Applied Economics, University of Southeastern "
+                              "Philippines, Davao City")
+    deck(n, pn, out="capstone_presentation", byline=f"**Lian Cataytay** | {PROGRAMME}",
+         date="Capstone Paper | Graduate School of Applied Economics, University of Southeastern Philippines | "
+              "November 2026")
+    sub = ROOT / "submissions"
+    sub.mkdir(exist_ok=True)
+    for src, dst in [("capstone_paper", "SA3_Capstone_Paper"), ("capstone_presentation", "SA3_Presentation")]:
+        for ext in ("docx", "pdf", "pptx"):
+            if (PAPER / f"{src}.{ext}").exists():
+                shutil.copyfile(PAPER / f"{src}.{ext}", sub / f"{dst}.{ext}")
+    teach = ROOT / "code" / "stata" / "teaching"
+    with zipfile.ZipFile(sub / "SA3_Replication_Files.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        top = "SA3_Replication_Files"
+        for p in sorted((teach / "data").iterdir()):
+            z.write(p, f"{top}/4_data/{p.name}")
+        for p in sorted(teach.glob("*.do")) + sorted(teach.glob("expected_*.csv")):
+            if "2026" not in p.name:
+                z.write(p, f"{top}/5_stata/{p.name}")
+        z.writestr(f"{top}/5_stata/run_all.do", RUN_ALL_DO)
+        z.write(ROOT / "study_kit" / "stata_tutorial.pdf", f"{top}/5_stata/stata_tutorial.pdf")
+        z.writestr(f"{top}/README.txt", COURSEWORK_README)
+    print("wrote submissions/: SA3_Capstone_Paper (.docx, .pdf), SA3_Presentation (.pptx, .pdf), SA3_Replication_Files.zip")
 
 
 # ---------------------------------------------------------------- the final zip
@@ -316,6 +352,16 @@ do 09_figures.do
 """
 
 
+COURSEWORK_README = """Replication files for the capstone paper "Who Pays for Oil Shocks?" (Lian Cataytay, November 2026).
+
+4_data/   the data: regional_panel.csv (17 regions x 392 months), national_monthly.csv, weights_2018.csv,
+          region_info.csv; stata_data.xlsx holds the same tables with a dictionary of every variable.
+5_stata/  the analysis in Stata 17. Start Stata in this folder and type:  do run_all.do
+          Every table and figure of the paper is rebuilt; step 8 compares each estimate with the Python
+          results (expected_*.csv). Results go to 5_stata/output/. stata_tutorial.pdf explains each step.
+"""
+
+
 def package(pn, n):
     top = "Who_Pays_for_Oil_Shocks_core"
     out_dir = ROOT / "handoff" / "zip"
@@ -362,8 +408,10 @@ def main():
     x = M11.extra_numbers(pn, n)
     t = M11.tables(pn)
     framework_figure()
-    working_paper(n, pn, x, t, summary_stats())
+    w = summary_stats()
+    working_paper(n, pn, x, t, w)
     deck(n, pn)
+    coursework(n, pn, x, t, w)
 
 
 if __name__ == "__main__":

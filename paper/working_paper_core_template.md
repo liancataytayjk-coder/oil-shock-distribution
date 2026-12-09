@@ -1,6 +1,6 @@
 ---
 title: "Who Pays for Oil Shocks? Fuel Price Pass-Through to the Prices of Low-Income Households across Philippine Regions"
-subtitle: "Working Paper"
+subtitle: "{{ subtitle }}"
 author:
   - "{{ author }}[^aff]"
 date: "{{ date }}"
