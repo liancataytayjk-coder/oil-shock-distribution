@@ -18,6 +18,7 @@ $PY 09_pitch.py              # paper/proposal_pitch (short national proposal)
 $PY 10_panel_study.py        # the panel study: estimates, 2026 block bootstrap, figures (about 9 minutes)
 $PY 11_manuscript.py         # paper/manuscript (AEJ): reading version, blinded submission, title page
 $PY 12_stata_data.py         # data for the Stata teaching sequence (code/stata/teaching/data/)
+$PY 14_submission.py         # AEJ submission package (paper/aej_submission/, .zip); author details in paper/submission_info.json
 cd ../..
 $PY tutorial/lp_tutorial.py > /dev/null      # tutorial numbers and figures
 $PY tutorial/build_booklet.py                # tutorial/lp_booklet (.md, .docx, .pdf)
